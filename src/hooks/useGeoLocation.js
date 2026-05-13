@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react';
 
-export const useGeoLocation = () => {
+export const useGeoLocation = (enabled = true) => {
     const [location, setLocation] = useState(null);
     const [error, setError] = useState(null);
 
     useEffect(() => {
+        if (!enabled) {
+            setLocation(null);
+            setError(null);
+            return;
+        }
+
         if (!navigator.geolocation) {
             setError('Geolocation is not supported by your browser');
             return;
         }
 
         const handleSuccess = (position) => {
-            const { latitude, longitude, altitude } = position.coords;
+            const { latitude, longitude, altitude, accuracy } = position.coords;
             setLocation({
                 lat: latitude,
                 lng: longitude,
-                floor: altitude || 0 // Using altitude as floor proxy, or 0 if null
+                altitude: altitude,
+                accuracy,
+                // GPS altitude is not a usable building floor value.
+                floor: null
             });
+            setError(null);
         };
 
         const handleError = (error) => {
@@ -30,7 +40,7 @@ export const useGeoLocation = () => {
         });
 
         return () => navigator.geolocation.clearWatch(id);
-    }, []);
+    }, [enabled]);
 
     return { location, error };
 };
